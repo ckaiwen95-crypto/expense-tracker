@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="簡約實用的個人記帳小工具，支援離線 localStorage、Google 試算表雙向同步、預算進度與分類統計。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="輕記帳" />
+  <title>輕記帳｜日常花費與 Google 試算表同步</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <img src="./icons/icon.svg" alt="" width="36" height="36" />
+          </div>
+          <div class="brand-text">
+            <h1>輕記帳</h1>
+            <p class="brand-sub">離線秒記 · Google 試算表同步</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="syncStatusBtn" class="sync-pill" title="點擊查看同步與試算表設定">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="syncStatusText">僅本機儲存</span>
+          </button>
+
+          <button type="button" id="quickSyncBtn" class="icon-btn" title="立即與 Google 試算表同步" aria-label="立即同步" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+
+          <button type="button" id="openBackupBtn" class="btn-ghost" title="匯出 CSV 與備份還原">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="hide-sm">匯出/備份</span>
+          </button>
+
+          <button type="button" id="openSyncModalBtn" class="btn-ghost" title="Google 試算表同步設定">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            <span class="hide-sm">試算表設定</span>
+          </button>
+
+          <button type="button" id="openAppearanceBtn" class="icon-btn" title="自訂背景顏色" aria-label="自訂背景顏色">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          </button>
+
+          <button type="button" id="themeToggleBtn" class="icon-btn" title="切換深色/淺色模式" aria-label="切換深色或淺色模式">
+            <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="花費總覽">
+        <article class="card kpi-card kpi-primary">
+          <div class="kpi-head">
+            <span class="kpi-label">本月合計</span>
+            <span id="currentMonthBadge" class="badge badge-teal">2026 年 12 月</span>
+          </div>
+          <div id="currentMonthTotal" class="kpi-value tabular-nums">NT$ 0</div>
+          <div id="currentMonthMeta" class="kpi-meta">本月共 0 筆 · 日均 NT$ 0</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">本月預算</span>
+            <button type="button" id="openBudgetModalBtn" class="link-btn">設定預算</button>
+          </div>
+          <div id="budgetHeadline" class="kpi-value kpi-value-md tabular-nums">尚未設定上限</div>
+          <div class="budget-track" aria-hidden="true">
+            <div id="budgetBarFill" class="budget-fill" style="width: 0%"></div>
+          </div>
+          <div id="budgetMeta" class="kpi-meta">設定每月預算即可顯示超支提醒</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label" id="secondarySummaryLabel">全部紀錄總計</span>
+            <span id="secondarySummaryBadge" class="badge badge-neutral">0 筆</span>
+          </div>
+          <div id="secondarySummaryTotal" class="kpi-value kpi-value-md tabular-nums">NT$ 0</div>
+          <div id="secondarySummaryMeta" class="kpi-meta">目前清單內所有花費累計</div>
+        </article>
+      </section>
+
+      <!-- Main 2-Column Workspace -->
+      <div class="workspace-grid">
+        <!-- Left Column: Add Form + Fixed Templates -->
+        <div class="col-left">
+          <!-- Add Expense Card -->
+          <section class="card panel" aria-labelledby="addFormHeading">
+            <div class="panel-head">
+              <h2 id="addFormHeading">新增一筆花費</h2>
+              <button type="button" id="managePresetsBtn" class="link-btn">管理常用項目</button>
+            </div>
+
+            <!-- Quick Item Chips -->
+            <div class="quick-section">
+              <div class="field-label-sm">常用快選</div>
+              <div id="quickChipsContainer" class="chip-wrap" aria-label="常用項目快選"></div>
+            </div>
+
+            <form id="expenseForm" class="expense-form" novalidate>
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="expenseDate">日期</label>
+                  <input type="date" id="expenseDate" name="date" required />
+                </div>
+                <div class="field">
+                  <label for="expenseAmount">金額 (NT$)</label>
+                  <input type="number" id="expenseAmount" name="amount" min="1" step="1" inputmode="numeric" placeholder="例如 120" required />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="expenseItem">項目</label>
+                <input type="text" id="expenseItem" name="item" maxlength="60" placeholder="例如：午餐便當、捷運儲值" required />
+              </div>
+
+              <div class="field">
+                <span class="field-label">分類</span>
+                <div id="formCategoryPills" class="pill-grid" role="radiogroup" aria-label="花費分類"></div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="expensePayment">付款方式</label>
+                  <select id="expensePayment" name="payment"></select>
+                </div>
+                <div class="field">
+                  <label for="expenseNote">備註（選填）</label>
+                  <input type="text" id="expenseNote" name="note" maxlength="80" placeholder="補充說明..." />
+                </div>
+              </div>
+
+              <p id="formErrorMsg" class="form-error" role="alert" hidden></p>
+
+              <button type="submit" class="btn-primary btn-block">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>新增花費</span>
+              </button>
+            </form>
+          </section>
+
+          <!-- Fixed Expense Templates Card -->
+          <section class="card panel" aria-labelledby="fixedHeading">
+            <div class="panel-head">
+              <div>
+                <h2 id="fixedHeading">固定花費範本</h2>
+                <p class="panel-sub">房租、電信或訂閱制，點一下快速入帳</p>
+              </div>
+              <button type="button" id="openFixedModalBtn" class="link-btn">新增範本</button>
+            </div>
+            <div id="fixedTemplatesList" class="fixed-list"></div>
+          </section>
+        </div>
+
+        <!-- Right Column: Analytics + Expense Records -->
+        <div class="col-right">
+          <!-- Monthly Category Breakdown -->
+          <section class="card panel" aria-labelledby="analyticsHeading">
+            <div class="panel-head panel-head-wrap">
+              <div>
+                <h2 id="analyticsHeading">月份分類統計</h2>
+                <p id="analyticsSubtitle" class="panel-sub">檢視各月份支出分佈</p>
+              </div>
+              <div class="month-nav">
+                <button type="button" id="prevAnalyticsMonth" class="icon-btn-sm" title="上個月" aria-label="上個月">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <span id="analyticsMonthLabel" class="month-label tabular-nums">2026-12</span>
+                <button type="button" id="nextAnalyticsMonth" class="icon-btn-sm" title="下個月" aria-label="下個月">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button type="button" id="jumpCurrentMonthBtn" class="btn-chip-sm">回本月</button>
+              </div>
+            </div>
+
+            <div id="analyticsBody" class="analytics-body">
+              <div class="chart-wrap">
+                <svg id="categoryDonutChart" class="donut-svg" viewBox="0 0 180 180" role="img" aria-label="分類支出圓餅圖"></svg>
+                <div class="donut-center">
+                  <span class="donut-center-label">該月合計</span>
+                  <strong id="analyticsTotalValue" class="donut-center-value tabular-nums">NT$ 0</strong>
+                </div>
+              </div>
+              <div id="categoryLegendList" class="legend-list"></div>
+            </div>
+          </section>
+
+          <!-- Records List Card -->
+          <section class="card panel" aria-labelledby="recordsHeading">
+            <div class="panel-head panel-head-wrap">
+              <div>
+                <h2 id="recordsHeading">花費紀錄明細</h2>
+                <p class="panel-sub">依日期由新到舊排列（同天後記的在最上）</p>
+              </div>
+              <div class="records-stats">
+                <span id="filteredCountBadge" class="badge badge-neutral">共 0 筆</span>
+                <span id="filteredSumBadge" class="badge badge-teal tabular-nums" hidden>篩選小計 NT$ 0</span>
+              </div>
+            </div>
+
+            <!-- Search & Filters -->
+            <div class="filter-bar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="filterSearch" placeholder="搜尋項目或備註…" aria-label="搜尋花費項目或備註" />
+              </div>
+
+              <select id="filterMonth" aria-label="依月份篩選">
+                <option value="all">全部月份</option>
+                <option value="current">僅顯示本月</option>
+              </select>
+
+              <select id="filterCategory" aria-label="依分類篩選">
+                <option value="all">全部分類</option>
+              </select>
+
+              <select id="filterPayment" aria-label="依付款方式篩選">
+                <option value="all">全部付款方式</option>
+              </select>
+
+              <button type="button" id="toggleDateRangeBtn" class="btn-ghost-sm" title="展開日期區間篩選">日期區間</button>
+              <button type="button" id="resetFiltersBtn" class="btn-ghost-sm" hidden>清除篩選</button>
+            </div>
+
+            <div id="dateRangeRow" class="date-range-row" hidden>
+              <div class="field-inline">
+                <label for="filterDateFrom">從</label>
+                <input type="date" id="filterDateFrom" />
+              </div>
+              <div class="field-inline">
+                <label for="filterDateTo">至</label>
+                <input type="date" id="filterDateTo" />
+              </div>
+            </div>
+
+            <div id="recordsList" class="records-list" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Modal Backdrop & Dialogs -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <!-- Edit Expense Modal -->
+    <div id="editModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" hidden>
+      <div class="modal-head">
+        <h3 id="editModalTitle">編輯花費紀錄</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal aria-label="關閉">✕</button>
+      </div>
+      <form id="editExpenseForm" class="modal-body expense-form">
+        <input type="hidden" id="editExpenseId" />
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editExpenseDate">日期</label>
+            <input type="date" id="editExpenseDate" required />
+          </div>
+          <div class="field">
+            <label for="editExpenseAmount">金額 (NT$)</label>
+            <input type="number" id="editExpenseAmount" min="1" step="1" inputmode="numeric" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="editExpenseItem">項目</label>
+          <input type="text" id="editExpenseItem" maxlength="60" required />
+        </div>
+        <div class="field">
+          <span class="field-label">分類</span>
+          <div id="editCategoryPills" class="pill-grid"></div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="editExpensePayment">付款方式</label>
+            <select id="editExpensePayment"></select>
+          </div>
+          <div class="field">
+            <label for="editExpenseNote">備註</label>
+            <input type="text" id="editExpenseNote" maxlength="80" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-ghost" data-close-modal>取消</button>
+          <button type="submit" class="btn-primary">儲存變更</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
+      <div class="modal-head">
+        <h3 id="deleteModalTitle">確定要刪除這筆花費嗎？</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="deletePreviewCard" class="delete-preview"></div>
+        <p class="modal-hint">刪除後合計會立即更新；若已連線 Google 試算表，也會同步移除該筆資料。</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost" data-close-modal>取消</button>
+        <button type="button" id="confirmDeleteBtn" class="btn-danger">確認刪除</button>
+      </div>
+    </div>
+
+    <!-- Budget Modal -->
+    <div id="budgetModal" class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle" hidden>
+      <div class="modal-head">
+        <h3 id="budgetModalTitle">設定本月預算上限</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal aria-label="關閉">✕</button>
+      </div>
+      <form id="budgetForm" class="modal-body expense-form">
+        <div class="field">
+          <label for="budgetAmountInput">每月預算上限 (NT$)</label>
+          <input type="number" id="budgetAmountInput" min="0" step="100" inputmode="numeric" placeholder="輸入 0 代表關閉預算限制" />
+        </div>
+        <div class="field">
+          <label for="budgetWarnInput">提醒門檻（%）</label>
+          <input type="number" id="budgetWarnInput" min="50" max="100" step="5" value="80" />
+          <p class="modal-hint">花費達此百分比時進度條會轉為橘色提醒，超過 100% 轉為紅色超支警示。</p>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-ghost" data-close-modal>取消</button>
+          <button type="submit" class="btn-primary">儲存預算</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Presets & Fixed Templates Modal -->
+    <div id="presetsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="presetsModalTitle" hidden>
+      <div class="modal-head">
+        <h3 id="presetsModalTitle">管理常用項目與固定範本</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs-bar">
+          <button type="button" class="tab-btn active" data-preset-tab="quick">常用項目快選</button>
+          <button type="button" class="tab-btn" data-preset-tab="fixed">固定花費範本</button>
+        </div>
+
+        <div id="tabQuickPanel" class="tab-panel">
+          <form id="addQuickForm" class="inline-add-form">
+            <input type="text" id="newQuickLabel" placeholder="項目名稱（如：拿鐵）" maxlength="20" required />
+            <select id="newQuickCategory"></select>
+            <input type="number" id="newQuickAmount" placeholder="預設金額(可空)" min="1" />
+            <button type="submit" class="btn-primary">加入</button>
+          </form>
+          <div id="manageQuickList" class="manage-list"></div>
+        </div>
+
+        <div id="tabFixedPanel" class="tab-panel" hidden>
+          <form id="addFixedForm" class="expense-form">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="newFixedItem">固定花費名稱</label>
+                <input type="text" id="newFixedItem" placeholder="例如：房租、Netflix" maxlength="40" required />
+              </div>
+              <div class="field">
+                <label for="newFixedAmount">金額 (NT$)</label>
+                <input type="number" id="newFixedAmount" min="1" step="1" required />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="newFixedCategory">分類</label>
+                <select id="newFixedCategory"></select>
+              </div>
+              <div class="field">
+                <label for="newFixedPayment">付款方式</label>
+                <select id="newFixedPayment"></select>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">新增固定花費範本</button>
+          </form>
+          <div id="manageFixedList" class="manage-list" style="margin-top: 14px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backup & Export Modal -->
+    <div id="backupModal" class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle" hidden>
+      <div class="modal-head">
+        <h3 id="backupModalTitle">匯出報表與備份還原</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-gap">
+        <div class="action-box">
+          <h4>匯出 CSV 報表（可用 Excel 開啟）</h4>
+          <p class="modal-hint">採用 UTF-8 BOM 編碼，中文不會亂碼。</p>
+          <div class="btn-row">
+            <button type="button" id="exportCsvAllBtn" class="btn-primary">匯出全部紀錄 CSV</button>
+            <button type="button" id="exportCsvFilteredBtn" class="btn-ghost">匯出目前篩選 CSV</button>
+          </div>
+        </div>
+
+        <div class="action-box">
+          <h4>JSON 完整備份 / 還原</h4>
+          <p class="modal-hint">包含所有記帳紀錄、預算、常用快選與固定範本設定。</p>
+          <div class="btn-row">
+            <button type="button" id="exportJsonBtn" class="btn-ghost">下載 JSON 備份</button>
+            <label class="btn-ghost file-btn">
+              匯入 JSON 還原
+              <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+            </label>
+          </div>
+          <div class="field-inline" style="margin-top: 8px;">
+            <label class="checkbox-label">
+              <input type="checkbox" id="importMergeCheck" checked />
+              <span>合併匯入（不勾選則覆蓋現有紀錄）</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Google Sheets Sync & Setup Modal -->
+    <div id="syncModal" class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle" hidden>
+      <div class="modal-head">
+        <h3 id="syncModalTitle">Google 試算表雙向同步設定</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-gap">
+        <div class="sync-banner" id="syncBannerInfo">
+          <div>
+            <strong>目前連線狀態：<span id="modalSyncStateText">尚未設定 GAS 網址（僅本機儲存）</span></strong>
+            <p class="modal-hint" id="modalSyncMetaText">待同步佇列：0 筆</p>
+          </div>
+          <button type="button" id="testConnectionBtn" class="btn-ghost-sm">測試連線</button>
+        </div>
+
+        <form id="syncSettingsForm" class="expense-form">
+          <div class="field">
+            <label for="gasUrlInput">Google Apps Script 網頁應用程式網址 (Web App URL)</label>
+            <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/xxxxx/exec" />
+          </div>
+          <div class="field">
+            <label for="gasTokenInput">安全密鑰 Token（選填，需與 Code.gs 一致）</label>
+            <input type="password" id="gasTokenInput" placeholder="若 Code.gs 有設定 SECRET_TOKEN 請填入" autocomplete="off" />
+          </div>
+          <div class="toggle-list">
+            <label class="checkbox-label">
+              <input type="checkbox" id="autoPushToggle" checked />
+              <span>新增 / 修改 / 刪除時自動背景同步到 Google 試算表</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="autoPullToggle" checked />
+              <span>每次打開網頁時自動先補傳待同步項目，並從試算表拉取最新資料</span>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn-primary">儲存同步設定</button>
+          </div>
+        </form>
+
+        <div class="action-box">
+          <h4>手動同步工具（三種同步行為自由切換）</h4>
+          <div class="btn-row">
+            <button type="button" id="syncQueueNowBtn" class="btn-ghost-sm">補傳待同步佇列</button>
+            <button type="button" id="pullMergeBtn" class="btn-ghost-sm">從試算表拉取並合併</button>
+            <button type="button" id="pullOverwriteBtn" class="btn-ghost-sm">以試算表覆蓋本機</button>
+            <button type="button" id="pushAllBtn" class="btn-ghost-sm">將本機全部推送至試算表</button>
+          </div>
+        </div>
+
+        <details class="setup-guide">
+          <summary>第一次串接？點我查看 3 分鐘 Google 試算表設定教學（含一鍵複製 GAS 程式碼）</summary>
+          <div class="guide-content">
+            <ol>
+              <li>建立一個新的 <strong>Google 試算表</strong>（名稱隨意，例如「我的記帳本」）。</li>
+              <li>上方選單點選 <strong>「擴充功能」→「Apps Script」</strong>。</li>
+              <li>清空預設程式碼，點下方按鈕複製 <code>Code.gs</code> 並貼上儲存。</li>
+              <li>（選用）若想保護資料不被他人寫入，可修改程式頂端的 <code>SECRET_TOKEN</code> 為自訂密碼，並在上方輸入相同密鑰。</li>
+              <li>點右上角 <strong>「部署」→「新增部署作業」</strong> → 類型選 <strong>「網頁應用程式」</strong> → 執行身分選 <strong>「我」</strong> → 誰可以存取選 <strong>「所有人」</strong> → 部署並授權。</li>
+              <li>複製產生的 <code>https://script.google.com/macros/s/.../exec</code> 網址貼到上方並儲存即可！</li>
+            </ol>
+            <button type="button" id="copyGasCodeBtn" class="btn-primary btn-sm">複製 GAS 後端程式碼 (Code.gs)</button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- Appearance / Background Color Modal -->
+    <div id="appearanceModal" class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="appearanceModalTitle" hidden>
+      <div class="modal-head">
+        <h3 id="appearanceModalTitle">自訂背景顏色</h3>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body stack-gap">
+        <div>
+          <div class="field-label-sm">精選推薦配色（點一下立即套用）</div>
+          <div id="bgSwatchesGrid" class="swatch-grid"></div>
+        </div>
+
+        <div class="action-box">
+          <h4>自由挑選任意顏色</h4>
+          <div class="custom-color-row">
+            <input type="color" id="customBgPicker" value="#eef4fb" aria-label="選擇自訂背景色" />
+            <span id="customBgHexLabel" class="tabular-nums">#EEF4FB</span>
+            <button type="button" id="resetBgColorBtn" class="btn-ghost-sm">恢復預設</button>
+          </div>
+          <p class="modal-hint">會自動依背景明暗調整卡片與文字對比，並儲存在瀏覽器中。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
